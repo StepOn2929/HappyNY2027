@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta property="og:title" content="🎆 Happy New Year 2027! คลิกเพื่อจุดพลุฉลองปีใหม่" />
+<meta property="og:description" content="ขอให้มีความสุขตลอดปี 2027 แตะที่หน้าจอเพื่อจุดพลุได้ด้วยนะ!" />
+<title>Happy New Year 2027 - Grand Finale</title>
+<style>
+  @import url('https://googleapis.com');
+
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background: #02040a;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+    font-family: 'Montserrat', sans-serif;
+    user-select: none;
+    cursor: crosshair;
+  }
+
+  canvas {
+    display: block;
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1;
+  }
+
+  .overlay {
+    position: absolute;
+    top: 48%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+    z-index: 2;
+    pointer-events: none;
+    width: 100%;
+    padding: 0 20px;
+  }
+
+  .subtitle {
+    color: #ffe066;
+    font-size: clamp(0.85rem, 2.5vw, 1.5rem);
+    letter-spacing: 0.45em;
+    text-transform: uppercase;
+    font-weight: 400;
+    margin-bottom: 8px;
+    text-shadow: 0 0 15px rgba(255, 215, 0, 0.9);
+  }
+
+  .title {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(2.5rem, 8.5vw, 7rem);
+    font-weight: 900;
+    line-height: 1.05;
+    background: linear-gradient(180deg, #ffffff 0%, #fff099 40%, #ff8800 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 30px rgba(255, 160, 0, 0.7));
+  }
+
+  .year {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(3.8rem, 12vw, 9.5rem);
+    font-weight: 900;
+    letter-spacing: 0.12em;
+    background: linear-gradient(90deg, #ff2a85, #ffaa00, #ffff55, #00ffcc, #3388ff, #ff2a85);
+    background-size: 300% 300%;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 35px rgba(255, 255, 255, 0.5));
+    animation: gradientShift 4s linear infinite;
+  }
+
+  .finale-btn {
+    position: absolute;
+    bottom: 55px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 4;
+    padding: 12px 28px;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 800;
+    font-size: 0.95rem;
+    letter-spacing: 0.15em;
+    color: #fff;
+    background: linear-gradient(45deg, #ff2a85, #ff8800);
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    border-radius: 50px;
+    box-shadow: 0 0 20px rgba(255, 80, 100, 0.6);
+    cursor: pointer;
+    transition: transform 0.15s;
+  }
+
+  .finale-btn:active {
+    transform: translateX(-50%) scale(0.92);
+  }
+
+  .controls {
+    position: absolute;
+    bottom: 20px;
+    width: 100%;
+    text-align: center;
+    color: rgba(255, 255, 255, 0.6);
+    font-size: 0.78rem;
+    letter-spacing: 0.08em;
+    z-index: 3;
+    pointer-events: none;
+  }
+
+  @keyframes gradientShift {
+    0% { background-position: 0% 50%; }
+    100% { background-position: 300% 50%; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="canvas"></canvas>
+
+<div class="overlay">
+  <div class="subtitle">Wishing You Joy & Prosperity</div>
+  <div class="title">HAPPY NEW YEAR</div>
+  <div class="year">2027</div>
+</div>
+
+<button class="finale-btn" id="finaleBtn">🎆 GRAND FINALE</button>
+<div class="controls">แตะหน้าจอเพื่อเปิดเสียงและจุดพลุ</div>
+
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+let width = canvas.width = window.innerWidth;
+let height = canvas.height = window.innerHeight;
+
+window.addEventListener('resize', () => {
+  width = canvas.width = window.innerWidth;
+  height = canvas.height = window.innerHeight;
+  createCitySilhouettes();
+});
+
+let audioCtx = null;
+function initAudio() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (audioCtx.state === 'suspended') {
+    audioCtx.resume();
+  }
+}
+
+function playLaunchSound() {
+  if (!audioCtx) return;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(180 + Math.random() * 100, audioCtx.currentTime);
+  osc.frequency.exponentialRampToValueAtTime(750, audioCtx.currentTime + 0.5);
+  gain.gain.setValueAtTime(0.04, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.5);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start();
+  osc.stop(audioCtx.currentTime + 0.5);
+}
+
+function playBoomSound(power = 1) {
+  if (!audioCtx) return;
+  const now = audioCtx.currentTime;
+  const duration = 1.5 * power;
+
+  const osc = audioCtx.createOscillator();
+  const oscGain = audioCtx.createGain();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(110, now);
+  osc.frequency.exponentialRampToValueAtTime(24, now + 0.6);
+  oscGain.gain.setValueAtTime(0.55 * power, now);
+  oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.7);
+  osc.connect(oscGain);
+  oscGain.connect(audioCtx.destination);
+  osc.start(now);
+  osc.stop(now + 0.7);
+
+  const bufferSize = audioCtx.sampleRate * duration;
+  const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < bufferSize; i++) {
+    data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (audioCtx.sampleRate * 0.3 * power));
+  }
+  const noise = audioCtx.createBufferSource();
+  noise.buffer = buffer;
+
+  const filter = audioCtx.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.setValueAtTime(1200, now);
+  filter.frequency.exponentialRampToValueAtTime(90, now + duration);
+
+  const noiseGain = audioCtx.createGain();
+  noiseGain.gain.setValueAtTime(0.4 * power, now);
+  noiseGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+  noise.connect(filter);
+  filter.connect(noiseGain);
+  noiseGain.connect(audioCtx.destination);
+  noise.start(now);
+}
+
+const stars = Array.from({ length: 180 }, () => ({
+  x: Math.random() * width,
+  y: Math.random() * height * 0.85,
+  r: Math.random() * 1.6,
+  a: Math.random(),
+  s: (Math.random() - 0.5) * 0.03
+}));
+
+let buildings = [];
+function createCitySilhouettes() {
+  buildings = [];
+  let x = 0;
+  while (x < width) {
+    const w = 25 + Math.random() * 50;
+    const h = 25 + Math.random() * 90;
+    buildings.push({ x, w, h });
+    x += w - 2;
+  }
+}
+createCitySilhouettes();
+
+function drawBackground(skyFlash) {
+  ctx.fillStyle = `rgba(${8 + skyFlash.r}, ${12 + skyFlash.g}, ${24 + skyFlash.b}, 0.22)`;
+  ctx.fillRect(0, 0, width, height);
+
+  stars.forEach(st => {
+    st.a += st.s;
+    if (st.a < 0.1 || st.a > 1) st.s *= -1;
+    ctx.fillStyle = `rgba(255,255,255,${st.a})`;
+    ctx.fillRect(st.x, st.y, st.r, st.r);
+  });
+
+  ctx.fillStyle = '#030508';
+  buildings.forEach(b => {
+    ctx.fillRect(b.x, height - b.h, b.w, b.h);
+  });
+}
+
+function getTextPoints(text) {
+  const offCanvas = document.createElement('canvas');
+  const offCtx = offCanvas.getContext('2d');
+  offCanvas.width = 400;
+  offCanvas.height = 120;
+  offCtx.font = '900 85px Montserrat, sans-serif';
+  offCtx.fillStyle = '#fff';
+  offCtx.textAlign = 'center';
+  offCtx.textBaseline = 'middle';
+  offCtx.fillText(text, 200, 60);
+
+  const imgData = offCtx.getImageData(0, 0, 400, 120).data;
+  const pts = [];
+  const scale = width < 600 ? 0.035 : 0.055;
+  for (let y = 0; y < 120; y += 5) {
+    for (let x = 0; x < 400; x += 5) {
+      if (imgData[(y * 400 + x) * 4 + 3] > 128) {
+        pts.push({ x: (x - 200) * scale, y: (y - 60) * scale });
+      }
+    }
+  }
+  return pts;
+}
+let textPoints2027 = getTextPoints('2027');
+
+let rockets = [];
+let particles = [];
+let shakeIntensity = 0;
+let skyFlash = { r: 0, g: 0, b: 0 };
+
+class Rocket {
+  constructor(tx, ty, forcedType = null) {
+    this.x = width * (0.15 + Math.random() * 0.7);
+    this.y = height;
+    this.tx = tx ?? width * (0.12 + Math.random() * 0.76);
+    this.ty = ty ?? height * (0.1 + Math.random() * 0.35);
+
+    const speed = 11 + Math.random() * 4;
+    const angle = Math.atan2(this.ty - this.y, this.tx - this.x);
+    this.vx = Math.cos(angle) * speed;
+    this.vy = Math.sin(angle) * speed;
+
+    this.hue = Math.floor(Math.random() * 360);
+    this.history = [];
+    this.type = forcedType !== null ? forcedType : Math.floor(Math.random() * 4);
+    playLaunchSound();
+  }
+
+  update() {
+    this.history.push({ x: this.x, y: this.y });
+    if (this.history.length > 10) this.history.shift();
+
+    this.x += this.vx;
+    this.y += this.vy;
+    this.vy += 0.09;
+
+    if (Math.hypot(this.tx - this.x, this.ty - this.y) < 18 || this.vy >= 0) {
+      createExplosion(this.x, this.y, this.hue, this.type);
+      return false;
+    }
+    return true;
+  }
+
+  draw() {
+    ctx.beginPath();
+    if (this.history.length > 0) {
+      ctx.moveTo(this.history[0].x, this.history[0].y);
+      this.history.forEach(p => ctx.lineTo(p.x, p.y));
+    }
+    ctx.strokeStyle = `hsl(${this.hue}, 100%, 75%)`;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+  }
+}
+
+class Spark {
+  constructor(x, y, vx, vy, hue, options = {}) {
+    this.x = x;
+    this.y = y;
+    this.vx = vx;
+    this.vy = vy;
+    this.hue = hue;
+    this.history = [];
+    this.maxHistory = options.trail || 7;
+    this.friction = options.friction || 0.955;
+    this.gravity = options.gravity || 0.08;
+    this.alpha = 1;
+    this.decay = options.decay || (0.01 + Math.random() * 0.01);
+    this.size = options.size || 2.2;
+    this.strobe = options.strobe || false;
+    this.secondary = options.secondary || false;
+  }
+
+  update() {
+    this.history.push({ x: this.x, y: this.y });
+    if (this.history.length > this.maxHistory) this.history.shift();
+
+    this.vx *= this.friction;
+    this.vy *= this.friction;
+    this.vy += this.gravity;
+    this.x += this.vx;
+    this.y += this.vy;
+    this.alpha -= this.decay;
+
+    if (this.secondary && this.alpha < 0.55) {
+      this.secondary = false;
+      for (let i = 0; i < 6; i++) {
+        const a = (Math.PI * 2 / 6) * i + Math.random() * 0.3;
+        particles.push(new Spark(this.x, this.y, Math.cos(a) * 3.5, Math.sin(a) * 3.5, (this.hue + 40) % 360, {
+          trail: 5, decay: 0.025, size: 1.8, strobe: true
+        }));
+      }
+      return false;
+    }
+
+    return this.alpha > 0;
+  }
+
+  draw() {
+    if (this.strobe && Math.random() > 0.65) return;
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = Math.max(0, this.alpha);
+
+    if (this.history.length > 1) {
+      ctx.beginPath();
+      ctx.moveTo(this.history[0].x, this.history[0].y);
+      for (let i = 1; i < this.history.length; i++) {
+        ctx.lineTo(this.history[i].x, this.history[i].y);
+      }
+      ctx.strokeStyle = `hsl(${this.hue}, 100%, 60%)`;
+      ctx.lineWidth = this.size;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+    }
+
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.size * 0.9, 0, Math.PI * 2);
+    ctx.fillStyle = `hsl(${this.hue}, 100%, 88%)`;
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+function createExplosion(x, y, hue, type) {
+  const isBig = type === 0 || type === 1;
+  playBoomSound(isBig ? 1.2 : 0.9);
+  shakeIntensity = isBig ? 6 : 3.5;
+
+  skyFlash = {
+    r: Math.sin(hue * 0.017) * 25 + 25,
+    g: Math.sin((hue + 120) * 0.017) * 25 + 25,
+    b: Math.sin((hue + 240) * 0.017) * 25 + 25
+  };
+
+  if (type === 4) {
+    textPoints2027.forEach(pt => {
+      particles.push(new Spark(x, y, pt.x, pt.y, 48, {
+        trail: 4, friction: 0.94, gravity: 0.02, decay: 0.011, size: 2.2, strobe: true
+      }));
+    });
+    return;
+  }
+
+  const powerScale = width < 600 ? 0.7 : 1;
+
+  if (type === 1) {
+    const count = 150;
+    for (let i = 0; i < count; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = (2 + Math.random() * 9) * powerScale;
+      particles.push(new Spark(x, y, Math.cos(angle) * speed, Math.sin(angle) * speed, 42 + Math.random() * 15, {
+        trail: 13, friction: 0.93, gravity: 0.055, decay: 0.0068, size: 2.0, strobe: true
+      }));
+    }
+  } else if (type === 2) {
+    const count = 22;
+    for (let i = 0; i < count; i++) {
+      const angle = (Math.PI * 2 / count) * i;
+      const speed = (7 + Math.random() * 1.5) * powerScale;
+      particles.push(new Spark(x, y, Math.cos(angle) * speed, Math.sin(angle) * speed, hue, {
+        trail: 8, friction: 0.96, decay: 0.015, size: 2.6, secondary: true
+      }));
+    }
+  } else if (type === 3) {
+    for (let i = 0; i < 70; i++) {
+      const a = (Math.PI * 2 / 70) * i;
+      particles.push(new Spark(x, y, Math.cos(a) * 8 * powerScale, Math.sin(a) * 8 * powerScale, hue, { trail: 9, size: 2.4 }));
+    }
+    for (let i = 0; i < 45; i++) {
+      const a = (Math.PI * 2 / 45) * i;
+      particles.push(new Spark(x, y, Math.cos(a) * 4.2 * powerScale, Math.sin(a) * 4.2 * powerScale, (hue + 160) % 360, { trail: 7, size: 2.1 }));
+    }
+  } else {
+    const count = 170;
+    for (let i = 0; i < count; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = Math.pow(Math.random(), 0.45) * 10.5 * powerScale;
+      const sparkHue = i % 3 === 0 ? (hue + 50) % 360 : hue;
+      particles.push(new Spark(x, y, Math.cos(angle) * speed, Math.sin(angle) * speed, sparkHue, {
+        trail: 10, friction: 0.95, decay: 0.009 + Math.random() * 0.008, size: 2.3, strobe: i % 4 === 0
+      }));
+    }
+  }
+}
+
+let isMouseDown = false;
+window.addEventListener('pointerdown', (e) => {
+  if (e.target.id === 'finaleBtn') return;
+  initAudio();
+  isMouseDown = true;
+  rockets.push(new Rocket(e.clientX, e.clientY));
+  setTimeout(() => rockets.push(new Rocket(e.clientX - 70, e.clientY - 25)), 100);
+  setTimeout(() => rockets.push(new Rocket(e.clientX + 70, e.clientY - 25)), 200);
+});
+window.addEventListener('pointerup', () => isMouseDown = false);
+window.addEventListener('pointermove', (e) => {
+  if (isMouseDown && Math.random() > 0.65) {
+    rockets.push(new Rocket(e.clientX, e.clientY));
+  }
+});
+
+let finaleTimer = 0;
+function triggerFinale() {
+  initAudio();
+  finaleTimer = 180;
+  rockets.push(new Rocket(width * 0.5, height * 0.22, 4));
+}
+
+document.getElementById('finaleBtn').addEventListener('click', triggerFinale);
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'Space') triggerFinale();
+});
+
+let frame = 0;
+function animate() {
+  requestAnimationFrame(animate);
+  frame++;
+
+  ctx.save();
+  if (shakeIntensity > 0.2) {
+    const dx = (Math.random() - 0.5) * shakeIntensity;
+    const dy = (Math.random() - 0.5) * shakeIntensity;
+    ctx.translate(dx, dy);
+    shakeIntensity *= 0.88;
+  }
+
+  drawBackground(skyFlash);
+  skyFlash.r *= 0.9;
+  skyFlash.g *= 0.9;
+  skyFlash.b *= 0.9;
+
+  if (frame % 38 === 0) {
+    const burst = 1 + Math.floor(Math.random() * 2);
+    for (let i = 0; i < burst; i++) {
+      setTimeout(() => rockets.push(new Rocket()), i * 180);
+    }
+  }
+
+  if (frame % 450 === 0) {
+    rockets.push(new Rocket(width * 0.5, height * 0.22, 4));
+  }
+
+  if (finaleTimer > 0) {
+    finaleTimer--;
+    if (finaleTimer % 7 === 0) {
+      rockets.push(new Rocket());
+    }
+  }
+
+  rockets = rockets.filter(r => {
+    r.draw();
+    return r.update();
+  });
+
+  particles = particles.filter(p => {
+    p.draw();
+    return p.update();
+  });
+
+  ctx.restore();
+}
+
+for (let i = 0; i < 5; i++) {
+  setTimeout(() => rockets.push(new Rocket(width * (0.15 + i * 0.17), height * (0.2 + (i % 2) * 0.08))), i * 160);
+}
+setTimeout(() => rockets.push(new Rocket(width * 0.5, height * 0.2, 4)), 850);
+
+animate();
+</script>
+</body>
+</html>
